@@ -118,7 +118,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 __name(timingSafeEqual, "timingSafeEqual");
-var PBKDF2_ITERATIONS = 31e4;
+var PBKDF2_ITERATIONS = 1e5;
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey(
