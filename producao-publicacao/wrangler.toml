@@ -1,0 +1,29 @@
+name = "pegarota-api"
+main = "index.js"
+compatibility_date = "2026-12-29"
+workers_dev = false
+
+routes = [
+  { pattern = "pegarota.gastrofoodsys.com.br", custom_domain = true }
+]
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pegarota-producao"
+database_id = "4e88ce5e-a108-417f-ba58-bf9347af8545"
+
+[vars]
+ENVIRONMENT = "production"
+APP_BASE_URL = "https://pegarota.gastrofoodsys.com.br"
+EMAIL_FROM = "pegarota@gastrofoodsys.com.br"
+EMAIL_FROM_NAME = "PegaRota"
+EMAIL_LOGO_URL = "https://pegarota.gastrofoodsys.com.br/assets/logo-pegarota.png"
+EMAIL_PROVIDER_WEBHOOK_URL = ""
+CODE_LOGIN_ENABLED = "false"
+CODE_CHANNEL = "whatsapp"
+CODE_PROVIDER_WEBHOOK_URL = ""
+PIX_PROVIDER_WEBHOOK_URL = ""
+ADMIN_EMAIL = ""
