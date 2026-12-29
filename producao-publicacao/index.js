@@ -167,7 +167,7 @@ async function verifyPassword(password, stored) {
 __name(verifyPassword, "verifyPassword");
 
 // src/email.ts
-var DEFAULT_EMAIL_FROM = "pegarota@gastrofoodsys.com.br";
+var DEFAULT_EMAIL_FROM = "pegarota@pegarota.gastrofoodsys.com.br";
 var DEFAULT_APP_BASE_URL = "https://pegarota.gastrofoodsys.com.br";
 function escapeHtml(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -263,7 +263,7 @@ async function sendTransactionalEmail(env, message) {
       "content-type": "application/json",
       authorization: `Bearer ${env.EMAIL_PROVIDER_TOKEN ?? ""}`
     },
-    body: JSON.stringify(message)
+    body: JSON.stringify({ from: `${message.fromName || "PegaRota"} <${message.from}>`, to: [message.to], reply_to: "contato.pegarota@gastrofoodsys.com.br", subject: message.subject, text: message.text, html: message.html })
   });
   if (!response.ok) throw new Error("falha_envio_email");
   let providerMessageId = null;
