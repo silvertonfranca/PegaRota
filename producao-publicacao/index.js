@@ -30,8 +30,6 @@ button.secondary{background:#eef1f8}button.danger{background:var(--red);color:#f
 <section class="card"><h2>Configura\xE7\xF5es</h2><div class="grid">
 <div><label>Cobrar taxa do motorista</label><select id="feeEnabled"><option value="true">Ligada</option><option value="false">Desligada</option></select></div>
 <div><label>Taxa (%)</label><input id="feePercent" type="number" step="0.1" min="0" max="100"></div>
-<div><label>Moto m\xEDnimo (centavos)</label><input id="motoMin" type="number"></div>
-<div><label>Moto por km (centavos)</label><input id="motoKm" type="number"></div>
 <div><label>Carro m\xEDnimo (centavos)</label><input id="carroMin" type="number"></div>
 <div><label>Carro por km (centavos)</label><input id="carroKm" type="number"></div>
 <div><label>Cidade de lan\xE7amento</label><input id="launchCity"></div>
@@ -51,7 +49,7 @@ async function load(){
  const d=await api('/api/admin/overview');
  $('login').classList.add('hidden');$('panel').classList.remove('hidden');$('logout').classList.remove('hidden');
  $('cards').innerHTML=[['Corridas hoje',d.ridesToday],['Motoristas online',d.driversOnline],['Aguardando aprova\xE7\xE3o',d.pendingDrivers],['Taxas hoje',money(d.feesTodayCents)],['Recargas pendentes',d.pendingRecharges],['Suporte aberto',d.openSupport]].map(x=>'<div class="card"><div>'+x[0]+'</div><div class="num">'+x[1]+'</div></div>').join('');
- const s=d.settings;$('feeEnabled').value=String(s.fee_enabled);$('feePercent').value=s.fee_percent_bp/100;$('motoMin').value=s.moto_min_cents;$('motoKm').value=s.moto_per_km_cents;$('carroMin').value=s.carro_min_cents;$('carroKm').value=s.carro_per_km_cents;$('launchCity').value=s.launch_city;$('radius').value=s.origin_radius_km;
+ const s=d.settings;$('feeEnabled').value=String(s.fee_enabled);$('feePercent').value=s.fee_percent_bp/100;$('carroMin').value=s.carro_min_cents;$('carroKm').value=s.carro_per_km_cents;$('launchCity').value=s.launch_city;$('radius').value=s.origin_radius_km;
  $('drivers').innerHTML=d.pendingDriverList.length?'<table><tr><th>Nome</th><th>Categoria</th><th>Placa</th><th></th></tr>'+d.pendingDriverList.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.plate)+'</td><td><button onclick="decideDriver(\\''+x.user_id+'\\',true)">Aprovar</button> <button class="danger" onclick="decideDriver(\\''+x.user_id+'\\',false)">Recusar</button></td></tr>').join('')+'</table>':'Nenhum motorista aguardando.';
  $('rides').innerHTML=d.recentRides.length?'<table><tr><th>Status</th><th>Categoria</th><th>Origem</th><th>Destino</th><th>Valor</th></tr>'+d.recentRides.map(x=>'<tr><td><span class="badge">'+esc(x.status)+'</span></td><td>'+esc(x.category)+'</td><td>'+esc(x.origin_label)+'</td><td>'+esc(x.destination_label)+'</td><td>'+money(x.final_fare_cents||x.offer_fare_cents)+'</td></tr>').join('')+'</table>':'Nenhuma corrida ainda.';
  $('support').innerHTML=d.supportList.length?d.supportList.map(x=>'<p><strong>'+esc(x.subject)+'</strong> \u2014 '+esc(x.status)+'</p>').join(''):'Nenhum chamado aberto.';
@@ -60,7 +58,7 @@ async function load(){
 window.decideDriver=async(id,approve)=>{await api('/api/admin/drivers/'+id+'/decision',{method:'POST',body:JSON.stringify({approve})});load()};
 $('loginBtn').onclick=async()=>{try{await api('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value,totp:$('totp').value})});load()}catch(e){$('loginError').textContent=e.message}};
 $('logout').onclick=async()=>{await api('/api/admin/logout',{method:'POST',body:'{}'});location.reload()};
-$('saveSettings').onclick=async()=>{try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({fee_enabled:$('feeEnabled').value==='true',fee_percent_bp:Math.round(Number($('feePercent').value)*100),moto_min_cents:Number($('motoMin').value),moto_per_km_cents:Number($('motoKm').value),carro_min_cents:Number($('carroMin').value),carro_per_km_cents:Number($('carroKm').value),launch_city:$('launchCity').value,origin_radius_km:Number($('radius').value)})});$('settingsMsg').textContent='Configura\xE7\xF5es salvas.';load()}catch(e){$('settingsMsg').textContent=e.message}};
+$('saveSettings').onclick=async()=>{try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({fee_enabled:$('feeEnabled').value==='true',fee_percent_bp:Math.round(Number($('feePercent').value)*100),carro_min_cents:Number($('carroMin').value),carro_per_km_cents:Number($('carroKm').value),launch_city:$('launchCity').value,origin_radius_km:Number($('radius').value)})});$('settingsMsg').textContent='Configura\xE7\xF5es salvas.';load()}catch(e){$('settingsMsg').textContent=e.message}};
 load().catch(()=>{});
 <\/script></body></html>`;
 
@@ -744,6 +742,7 @@ async function handleDriver(req, env, path, user) {
   const data = await body(req);
   if (path === "/api/driver/register" && req.method === "POST") {
     const category = data.category === "carro" ? "carro" : data.category === "moto" ? "moto" : null;
+    if (category === "moto") return fail("categoria_moto_pausada", 403);
     if (!category) return fail("categoria_invalida");
     const plate = requiredText(data.plate, "placa", 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
     const existing = await driverProfile(env, user.id);
@@ -835,7 +834,8 @@ async function handleRides(req, env, path, user) {
   if (path === "/api/rides/quote" && req.method === "POST") {
     const s = await settings(env);
     const category = data.category;
-    if (category !== "moto" && category !== "carro") return fail("categoria_invalida");
+    if (category === "moto") return fail("categoria_moto_pausada", 403);
+    if (category !== "carro") return fail("categoria_invalida");
     const distanceM = Math.round(coord(data.distanceM, "distancia"));
     return json({
       category,
@@ -848,7 +848,8 @@ async function handleRides(req, env, path, user) {
     const s = await settings(env);
     const category = data.category;
     const payment = data.paymentMethod;
-    if (category !== "moto" && category !== "carro") return fail("categoria_invalida");
+    if (category === "moto") return fail("categoria_moto_pausada", 403);
+    if (category !== "carro") return fail("categoria_invalida");
     if (!["pix", "dinheiro", "maquininha"].includes(payment)) return fail("pagamento_invalido");
     const originLat = coord(data.origin?.lat, "origem_lat");
     const originLng = coord(data.origin?.lng, "origem_lng");
@@ -1248,11 +1249,10 @@ async function handleAdmin(req, env, path) {
   }
   if (path === "/api/admin/settings" && req.method === "PUT") {
     const before = await settings(env);
+    if ("moto_min_cents" in data || "moto_per_km_cents" in data) return fail("categoria_moto_pausada", 403);
     const allowed = [
       "fee_enabled",
       "fee_percent_bp",
-      "moto_min_cents",
-      "moto_per_km_cents",
       "carro_min_cents",
       "carro_per_km_cents",
       "launch_city",
@@ -1373,7 +1373,9 @@ var index_default = {
           launchCity: s.launch_city,
           originRadiusKm: s.origin_radius_km,
           allowNearbyCityDestination: s.allow_nearby_city_destination,
-          fareTable: fareTable(s)
+          categories: ["carro"],
+          motoEnabled: false,
+          fareTable: { carroMinCents: s.carro_min_cents, carroPerKmCents: s.carro_per_km_cents }
         });
       }
       const user = await requireUser(req, env);
