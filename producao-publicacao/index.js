@@ -89,26 +89,22 @@ body.dark .login-error{background:#3A1420;color:#FFB4B4;border-color:#5E2436}
 .btn-ok{min-height:56px;cursor:pointer;touch-action:manipulation;border-radius:16px;background:linear-gradient(135deg,#27D654,var(--green-d));color:#fff;font:800 16px Montserrat}
 #portalView{display:none;min-height:100dvh;padding:18px}
 #portalView.on{display:grid;grid-template-columns:248px 1fr;gap:18px;align-items:start}
-.sidebar{position:sticky;top:18px;background:linear-gradient(175deg,var(--navy2),var(--navy) 55%,#060E28);color:#DCE7FF;border-radius:28px;padding:clamp(14px,2.4vh,24px) 16px;height:calc(100dvh - 36px);display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden}
+.sidebar{position:sticky;top:18px;background:linear-gradient(175deg,var(--navy2),var(--navy) 55%,#060E28);color:#DCE7FF;border-radius:28px;padding:24px 16px;min-height:calc(100dvh - 36px);display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden;position:relative}
 .sidebar::after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(32,194,74,.35),transparent 65%);bottom:-120px;left:-90px;pointer-events:none}
-.side-logo{height:clamp(30px,5vh,44px);width:auto;align-self:flex-start;margin:0 8px 4px;flex:none}
-.side-sub{font-size:11px;font-weight:800;letter-spacing:.22em;color:#8FA6D8;margin:0 8px clamp(10px,2vh,22px);text-transform:uppercase;flex:none}
-.nav{display:flex;flex-direction:column;gap:clamp(3px,.7vh,6px);position:relative;z-index:1;flex:1;min-height:0;overflow:visible}
-.nav button{display:flex;align-items:center;gap:12px;flex:1;min-height:34px;padding:0 14px;border-radius:15px;font-size:14.5px;font-weight:600;color:#B9CBEF;text-align:left}
+.side-logo{height:44px;width:auto;align-self:flex-start;margin:2px 8px 6px}
+.side-sub{font-size:11px;font-weight:800;letter-spacing:.22em;color:#8FA6D8;margin:0 8px 24px;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}
+.nav button{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;border-radius:15px;font-size:14.5px;font-weight:600;color:#B9CBEF;text-align:left}
 .nav button .ic{width:22px;text-align:center;font-size:17px}
 .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
 .nav button.active{background:linear-gradient(90deg,rgba(32,194,74,.95),rgba(18,138,52,.95));color:#fff;box-shadow:0 10px 22px rgba(32,194,74,.35)}
 .nav .count{margin-left:auto;background:var(--yellow);color:#0A1634;font:800 11.5px Montserrat;min-width:24px;height:24px;border-radius:99px;display:grid;place-items:center;padding:0 7px}
 .nav .count[hidden]{display:none}
-.greet{position:relative;z-index:1;margin-top:clamp(8px,1.4vh,14px);flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:clamp(9px,1.6vh,15px) 16px}
+.greet{position:relative;z-index:1;margin-top:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:15px 16px}
 .greet b{font-family:Montserrat;font-size:14px;color:#fff}
 .greet p{font-size:12.5px;color:#AFC3EA;margin-top:4px;line-height:1.5}
-.side-foot{margin-top:clamp(7px,1.2vh,12px);position:relative;z-index:1;display:flex;flex-direction:column;gap:clamp(5px,.9vh,8px);flex:none}
-.side-foot .nav-config{display:flex;align-items:center;gap:12px;min-height:clamp(36px,5.4vh,50px);padding:0 14px;border:0;border-radius:15px;font-size:14.5px;font-weight:600;color:#B9CBEF;text-align:left}
-.side-foot .nav-config .ic{width:22px;text-align:center;font-size:17px}
-.side-foot .nav-config:hover{background:rgba(255,255,255,.08);color:#fff}
-.side-foot .nav-config.active{background:linear-gradient(90deg,rgba(32,194,74,.95),rgba(18,138,52,.95));color:#fff;box-shadow:0 10px 22px rgba(32,194,74,.35)}
-.side-foot button{min-height:clamp(34px,5vh,46px);border-radius:14px;border:1px solid rgba(255,255,255,.18);color:#DCE7FF;font-weight:700;font-size:13.5px}
+.side-foot{margin-top:auto;position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding-top:16px}
+.side-foot button{min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.18);color:#DCE7FF;font-weight:700;font-size:13.5px}
 .main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .topbar{background:var(--card);border-radius:24px;box-shadow:var(--shadow-s);padding:18px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .topbar h2{font-size:23px;font-weight:800}
@@ -280,10 +276,10 @@ body.dark .aviso-chosen{background:#0E3319}
 @media(max-width:1020px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
 @media(max-width:900px){
 #portalView.on{grid-template-columns:1fr;padding:12px}
-.sidebar{position:static;height:auto;padding:18px 14px}
+.sidebar{position:static;min-height:0;padding:18px 14px}
 .side-logo{height:38px}.side-sub{margin-bottom:14px}
-.nav{display:grid;grid-template-columns:1fr 1fr;overflow:visible;flex:none}
-.nav button{flex:none;min-height:44px;padding:0 12px}.side-foot{flex-direction:row;flex-wrap:wrap;margin-top:14px}.side-foot button{flex:1;min-width:150px}
+.nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+.nav button{flex:none}.side-foot{flex-direction:row;margin-top:14px}.side-foot button{flex:1}
 .login-main{grid-template-columns:1fr;align-items:end;gap:20px}
 .login-copy{align-self:auto;padding:10px 0 4px}.login-copy h1{font-size:34px;margin:12px 0 0}
 .login-top img.logo{height:42px}
@@ -292,7 +288,6 @@ body.dark .aviso-chosen{background:#0E3319}
 .login-main{padding:0;gap:16px}.login-copy{padding:6px 24px 2px}.login-copy h1{font-size:31px;line-height:1.08}
 .login-card{border-radius:30px 30px 0 0;padding:26px 22px calc(24px + env(safe-area-inset-bottom))}
 .login-top{padding:20px 22px}.admin-pill{font-size:10px;padding:8px 12px}}
-@media(max-height:720px) and (min-width:901px){.side-sub{display:none}.greet p{display:none}.greet{padding:8px 14px}.nav button{font-size:13.5px;border-radius:12px}.nav button .ic{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.route-cars{display:none}}
 </style>
 </head>
@@ -389,10 +384,10 @@ body.dark .aviso-chosen{background:#0E3319}
 <button data-screen="campanhas"><span class="ic">\u{1F381}</span>Campanhas</button>
 <button data-screen="avisos"><span class="ic">\u{1F4E3}</span>Avisos</button>
 <button data-screen="violacoes"><span class="ic">\u{1F50E}</span>An\xE1lises<span class="count" id="countViolations" hidden></span></button>
+<button data-screen="config"><span class="ic">\u2699\uFE0F</span>Configura\xE7\xF5es</button>
 </nav>
 <div class="greet"><b>Ol\xE1, Thon \u{1F44B}</b><p id="greetText">Carregando a opera\xE7\xE3o\u2026</p></div>
 <div class="side-foot">
-<button type="button" class="nav-config" data-screen="config"><span class="ic">\u2699\uFE0F</span>Configura\xE7\xF5es</button>
 <button type="button" id="themeBtn">\u{1F319} Tema escuro</button>
 <button type="button" id="logoutBtn">Sair do portal</button>
 </div>
