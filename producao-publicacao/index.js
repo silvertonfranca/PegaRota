@@ -1,6 +1,3 @@
-var __defProp = Object.defineProperty;
-var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-
 // src/admin.ts
 var ADMIN_HTML = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,8 +11,24 @@ header{background:var(--navy);color:#fff;padding:18px 24px;display:flex;justify-
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.num{font-size:30px;font-weight:800}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px}
 button{background:var(--green);border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}
-button.secondary{background:#eef1f8}button.danger{background:var(--red);color:#fff}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-size:14px}
-.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#fff3c4}.hidden{display:none}.error{color:var(--red)}
+button.secondary{background:#eef1f8}button.danger{background:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#fff3c4}
+.badge.ok{background:#d9f5e0;color:#0d6e2c}.badge.bad{background:#fde0df;color:#b71c1c}.badge.wait{background:#fff3c4}
+.hidden{display:none}.error{color:var(--red)}.muted{color:var(--muted);font-size:13px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,22,52,.55);display:flex;align-items:flex-start;justify-content:center;padding:18px;z-index:50;overflow:auto}
+.modal-backdrop.hidden{display:none}
+.modal{background:#fff;border-radius:16px;max-width:980px;width:100%;padding:20px;box-shadow:0 18px 48px rgba(10,22,52,.28)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 16px;margin-top:10px}
+.info-grid div span{display:block;color:var(--muted);font-size:12px}
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
+.doc-card{border:1px solid var(--line);border-radius:14px;padding:12px}
+.doc-card h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.doc-card img{width:100%;max-height:440px;object-fit:contain;background:#eef1f8;border-radius:10px;display:block}
+.doc-photo{min-height:180px;display:flex;align-items:center;justify-content:center;background:#eef1f8;border-radius:10px;color:var(--muted);text-align:center;padding:16px}
+.doc-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 </style></head><body>
 <header><div class="logo">Pega<span>Rota</span> Admin</div><button id="logout" class="secondary hidden">Sair</button></header>
 <main>
@@ -35,27 +48,153 @@ button.secondary{background:#eef1f8}button.danger{background:var(--red);color:#f
 <div><label>Cidade de lan\xE7amento</label><input id="launchCity"></div>
 <div><label>Raio da origem (km)</label><input id="radius" type="number" step="0.1"></div>
 </div><p><button id="saveSettings">Salvar configura\xE7\xF5es</button></p><p id="settingsMsg"></p></section>
-<section class="card"><h2>Motoristas aguardando aprova\xE7\xE3o</h2><div id="drivers"></div></section>
+<section class="card"><h2>Motoristas aguardando aprova\xE7\xE3o</h2><p class="muted">Abra "Ver documentos" para conferir CNH, CRLV, foto do motorista e foto do ve\xEDculo. O bot\xE3o "Aprovar motorista" s\xF3 libera quando os 4 documentos obrigat\xF3rios estiverem aprovados.</p><div id="drivers"></div></section>
 <section class="card"><h2>Corridas recentes</h2><div id="rides"></div></section>
 <section class="card"><h2>Suporte aberto</h2><div id="support"></div></section>
 <section class="card"><h2>Registro de altera\xE7\xF5es</h2><div id="audit"></div></section>
 </section></main>
+
+<div id="docModal" class="modal-backdrop hidden"><div class="modal">
+<div class="modal-head"><div><h2 id="docTitle" style="margin:0">Documentos do motorista</h2><p class="muted" id="docSubtitle" style="margin:4px 0 0"></p></div><button class="secondary" onclick="closeDocs()">Fechar</button></div>
+<div id="docInfo" class="info-grid"></div>
+<div id="docGrid" class="doc-grid"></div>
+<p id="docMsg" class="error"></p>
+<div class="doc-actions" style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px">
+<button id="docApproveDriver">Aprovar motorista</button>
+<button id="docRejectDriver" class="danger">Recusar motorista</button>
+<span class="muted" id="docApproveHint"></span></div>
+</div></div>
+
 <script>
 const $=id=>document.getElementById(id);
-async function api(path,opt={}){const r=await fetch(path,{headers:{'content-type':'application/json'},...opt});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Erro');return d}
+async function api(path,opt={}){const r=await fetch(path,{headers:{'content-type':'application/json'},...opt});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Erro');e.data=d;throw e}return d}
 function money(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function friendlyError(e){
+ if(e&&e.message==='documentos_obrigatorios_nao_aprovados')return 'Ainda faltam documentos obrigat\xF3rios aprovados. Abra "Ver documentos" e aprove os 4 antes de aprovar o motorista.';
+ if(e&&e.message==='documento_aprovado_travado')return 'Este documento j\xE1 est\xE1 aprovado e travado para reenvio.';
+ if(e&&e.message==='armazenamento_documentos_nao_configurado')return 'Armazenamento de documentos ainda n\xE3o configurado no servidor.';
+ return (e&&e.message)||'Erro';
+}
+const DOC_KINDS=[['cnh','CNH'],['crlv','CRLV (documento do ve\xEDculo)'],['photo','Foto do motorista'],['vehicle_photo','Foto do ve\xEDculo']];
+function docLabel(kind){const f=DOC_KINDS.find(x=>x[0]===kind);return f?f[1]:kind}
+function statusBadge(status){
+ if(status==='approved')return '<span class="badge ok">Aprovado</span>';
+ if(status==='rejected')return '<span class="badge bad">Recusado</span>';
+ if(status==='pending')return '<span class="badge wait">Aguardando an\xE1lise</span>';
+ return '<span class="badge wait">N\xE3o enviado</span>';
+}
+let pendingDrivers=[];let currentDriver=null;let currentDocs=[];let objectUrls=[];
+function revokeUrls(){objectUrls.forEach(u=>URL.revokeObjectURL(u));objectUrls=[]}
 async function load(){
  const d=await api('/api/admin/overview');
  $('login').classList.add('hidden');$('panel').classList.remove('hidden');$('logout').classList.remove('hidden');
  $('cards').innerHTML=[['Corridas hoje',d.ridesToday],['Motoristas online',d.driversOnline],['Aguardando aprova\xE7\xE3o',d.pendingDrivers],['Taxas hoje',money(d.feesTodayCents)],['Recargas pendentes',d.pendingRecharges],['Suporte aberto',d.openSupport]].map(x=>'<div class="card"><div>'+x[0]+'</div><div class="num">'+x[1]+'</div></div>').join('');
  const s=d.settings;$('feeEnabled').value=String(s.fee_enabled);$('feePercent').value=s.fee_percent_bp/100;$('carroMin').value=s.carro_min_cents;$('carroKm').value=s.carro_per_km_cents;$('launchCity').value=s.launch_city;$('radius').value=s.origin_radius_km;
- $('drivers').innerHTML=d.pendingDriverList.length?'<table><tr><th>Nome</th><th>Categoria</th><th>Placa</th><th></th></tr>'+d.pendingDriverList.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.plate)+'</td><td><button onclick="decideDriver(\\''+x.user_id+'\\',true)">Aprovar</button> <button class="danger" onclick="decideDriver(\\''+x.user_id+'\\',false)">Recusar</button></td></tr>').join('')+'</table>':'Nenhum motorista aguardando.';
+ pendingDrivers=d.pendingDriverList||[];
+ $('drivers').innerHTML=pendingDrivers.length?'<table><tr><th>Nome</th><th>Celular</th><th>Categoria</th><th>Placa</th><th>Ve\xEDculo</th><th>Documentos</th><th></th></tr>'+pendingDrivers.map(x=>{
+   const missing=x.missingDocuments||[];const canApprove=x.documentsApproved===true;const approvedCount=4-missing.length;
+   const docsCell=canApprove?'<span class="badge ok">4/4 aprovados</span>':'<span class="badge wait">'+approvedCount+'/4 aprovados</span><div class="muted">Faltam: '+esc(missing.map(docLabel).join(', '))+'</div>';
+   const vehicle=[x.vehicle_model,x.vehicle_color].filter(Boolean).join(' \xB7 ')||'\u2014';
+   return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone||'\u2014')+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.plate)+'</td><td>'+esc(vehicle)+'</td><td>'+docsCell+'</td><td>'
+     +'<button class="secondary" onclick="openDocs(\\''+x.user_id+'\\')">Ver documentos</button> '
+     +'<button '+(canApprove?'':'disabled title="Aprove os 4 documentos obrigat\xF3rios antes de aprovar o motorista" ')+'onclick="decideDriver(\\''+x.user_id+'\\',true)">Aprovar motorista</button> '
+     +'<button class="danger" onclick="decideDriver(\\''+x.user_id+'\\',false)">Recusar</button>'
+     +(canApprove?'':'<div class="muted">Aprove os 4 documentos para liberar.</div>')
+     +'</td></tr>';
+ }).join('')+'</table>':'Nenhum motorista aguardando.';
  $('rides').innerHTML=d.recentRides.length?'<table><tr><th>Status</th><th>Categoria</th><th>Origem</th><th>Destino</th><th>Valor</th></tr>'+d.recentRides.map(x=>'<tr><td><span class="badge">'+esc(x.status)+'</span></td><td>'+esc(x.category)+'</td><td>'+esc(x.origin_label)+'</td><td>'+esc(x.destination_label)+'</td><td>'+money(x.final_fare_cents||x.offer_fare_cents)+'</td></tr>').join('')+'</table>':'Nenhuma corrida ainda.';
  $('support').innerHTML=d.supportList.length?d.supportList.map(x=>'<p><strong>'+esc(x.subject)+'</strong> \u2014 '+esc(x.status)+'</p>').join(''):'Nenhum chamado aberto.';
  $('audit').innerHTML=d.auditList.length?d.auditList.map(x=>'<p>'+new Date(x.created_at).toLocaleString('pt-BR')+' \u2014 '+esc(x.action)+' em '+esc(x.entity)+'</p>').join(''):'Sem altera\xE7\xF5es registradas.';
 }
-window.decideDriver=async(id,approve)=>{await api('/api/admin/drivers/'+id+'/decision',{method:'POST',body:JSON.stringify({approve})});load()};
+window.decideDriver=async(id,approve,fromModal)=>{
+ try{
+   await api('/api/admin/drivers/'+id+'/decision',{method:'POST',body:JSON.stringify({approve})});
+   if(fromModal)closeDocs();
+   load();
+ }catch(e){alert(friendlyError(e))}
+};
+// A lista vem do servidor do mais recente para o mais antigo:
+// o primeiro de cada tipo \xE9 o documento atual daquele tipo.
+function latestDoc(kind){return currentDocs.find(d=>d.kind===kind)||null}
+function missingKinds(){return DOC_KINDS.map(x=>x[0]).filter(k=>{const d=latestDoc(k);return !d||d.status!=='approved'})}
+function updateDocFooter(){
+ const missing=missingKinds();
+ $('docApproveDriver').disabled=missing.length>0;
+ $('docApproveHint').textContent=missing.length
+   ?'Para aprovar o motorista, aprove antes: '+missing.map(docLabel).join(', ')+'.'
+   :'Todos os documentos obrigat\xF3rios est\xE3o aprovados.';
+}
+async function loadDocPhoto(doc){
+ const box=$('photo-'+doc.id);if(!box||!currentDriver)return;
+ try{
+   // fetch+blob: manda o cookie de sess\xE3o do admin e trata erro sem
+   // mostrar imagem quebrada. Nada de link p\xFAblico para o documento.
+   const r=await fetch('/api/admin/drivers/'+currentDriver.user_id+'/documents/'+doc.id+'/content');
+   if(!r.ok)throw new Error('falha');
+   const url=URL.createObjectURL(await r.blob());objectUrls.push(url);
+   if(doc.contentType==='application/pdf'){
+     box.innerHTML='<div class="doc-photo"><a href="'+url+'" target="_blank" rel="noopener">Abrir PDF do documento</a></div>';
+   }else{
+     box.innerHTML='<img alt="'+esc(docLabel(doc.kind))+'" src="'+url+'">';
+   }
+ }catch(e){box.innerHTML='<div class="doc-photo">N\xE3o foi poss\xEDvel carregar a imagem.</div>'}
+}
+function renderDocs(){
+ revokeUrls();
+ $('docGrid').innerHTML=DOC_KINDS.map(pair=>{
+   const kind=pair[0],label=pair[1];const doc=latestDoc(kind);
+   const total=currentDocs.filter(d=>d.kind===kind).length;
+   let html='<div class="doc-card"><h3>'+esc(label)+' '+statusBadge(doc?doc.status:null)+'</h3>';
+   if(!doc){
+     html+='<div class="doc-photo">Ainda n\xE3o enviado pelo motorista.</div>';
+   }else{
+     html+='<div id="photo-'+doc.id+'"><div class="doc-photo">Carregando imagem\u2026</div></div>';
+     html+='<p class="muted">Enviado em '+esc(new Date(doc.createdAt).toLocaleString('pt-BR'))+(total>1?' \xB7 '+total+' envios (mostrando o mais recente)':'')+'</p>';
+     if(doc.status==='rejected'&&doc.rejectedReason)html+='<p class="error">Motivo da recusa: '+esc(doc.rejectedReason)+'</p>';
+     html+='<label>Motivo da recusa (opcional, o motorista v\xEA no app)</label><input id="reason-'+doc.id+'" placeholder="Ex.: foto borrada, documento vencido\u2026">';
+     html+='<div class="doc-actions"><button '+(doc.status==='approved'?'disabled ':'')+'onclick="decideDocument(\\''+doc.id+'\\',true)">Aprovar documento</button>'
+       +'<button class="danger" onclick="decideDocument(\\''+doc.id+'\\',false)">Recusar documento</button></div>';
+   }
+   return html+'</div>';
+ }).join('');
+ DOC_KINDS.forEach(pair=>{const doc=latestDoc(pair[0]);if(doc)loadDocPhoto(doc)});
+ updateDocFooter();
+}
+window.openDocs=async(id)=>{
+ const driver=pendingDrivers.find(x=>x.user_id===id);if(!driver)return;
+ currentDriver=driver;currentDocs=[];
+ $('docTitle').textContent='Documentos \u2014 '+driver.name;
+ $('docSubtitle').textContent='Confira cada foto em tamanho grande e aprove ou recuse um por um.';
+ $('docInfo').innerHTML=[['Nome',driver.name],['Celular',driver.phone||'\u2014'],['Placa',driver.plate],['Modelo',driver.vehicle_model||'\u2014'],['Cor',driver.vehicle_color||'\u2014'],['Categoria',driver.category]]
+   .map(x=>'<div><span>'+esc(x[0])+'</span>'+esc(x[1])+'</div>').join('');
+ $('docGrid').innerHTML='<div class="doc-photo">Carregando documentos\u2026</div>';
+ $('docMsg').textContent='';
+ $('docModal').classList.remove('hidden');
+ updateDocFooter();
+ try{
+   const d=await api('/api/admin/drivers/'+id+'/documents');
+   currentDocs=d.documents||[];
+   renderDocs();
+ }catch(e){$('docMsg').textContent=friendlyError(e);$('docGrid').innerHTML=''}
+};
+window.closeDocs=()=>{$('docModal').classList.add('hidden');revokeUrls();currentDriver=null;currentDocs=[]};
+window.decideDocument=async(docId,approve)=>{
+ const input=$('reason-'+docId);
+ const reason=approve?'':(input?input.value.trim():'');
+ try{
+   await api('/api/admin/documents/'+docId+'/decision',{method:'POST',body:JSON.stringify({approve,reason})});
+   const d=await api('/api/admin/drivers/'+currentDriver.user_id+'/documents');
+   currentDocs=d.documents||[];
+   $('docMsg').textContent='';
+   renderDocs();
+   load();
+ }catch(e){$('docMsg').textContent=friendlyError(e)}
+};
+$('docApproveDriver').onclick=()=>{if(currentDriver)decideDriver(currentDriver.user_id,true,true)};
+$('docRejectDriver').onclick=()=>{if(currentDriver)decideDriver(currentDriver.user_id,false,true)};
+$('docModal').addEventListener('click',e=>{if(e.target.id==='docModal')closeDocs()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentDriver)closeDocs()});
 $('loginBtn').onclick=async()=>{try{await api('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value,totp:$('totp').value})});load()}catch(e){$('loginError').textContent=e.message}};
 $('logout').onclick=async()=>{await api('/api/admin/logout',{method:'POST',body:'{}'});location.reload()};
 $('saveSettings').onclick=async()=>{try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({fee_enabled:$('feeEnabled').value==='true',fee_percent_bp:Math.round(Number($('feePercent').value)*100),carro_min_cents:Number($('carroMin').value),carro_per_km_cents:Number($('carroKm').value),launch_city:$('launchCity').value,origin_radius_km:Number($('radius').value)})});$('settingsMsg').textContent='Configura\xE7\xF5es salvas.';load()}catch(e){$('settingsMsg').textContent=e.message}};
@@ -73,7 +212,6 @@ function assetResponse(base64, contentType) {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new Response(bytes, { headers: { "content-type": contentType, "cache-control": "public, max-age=604800, immutable", "x-content-type-options": "nosniff" } });
 }
-__name(assetResponse, "assetResponse");
 
 // src/auth.ts
 var PASSWORD_MIN_LENGTH = 8;
@@ -84,7 +222,6 @@ var PASSWORD_RESET_TTL_MS = 30 * 6e4;
 function normalizeEmail(value) {
   return String(value ?? "").trim().toLowerCase();
 }
-__name(normalizeEmail, "normalizeEmail");
 function validateEmail(value) {
   const email = normalizeEmail(value);
   if (email.length < 5 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.includes("..")) {
@@ -92,7 +229,6 @@ function validateEmail(value) {
   }
   return email;
 }
-__name(validateEmail, "validateEmail");
 function validatePassword(password, confirmation) {
   const value = String(password ?? "");
   if (value.length < PASSWORD_MIN_LENGTH) throw new Error("senha_curta");
@@ -105,30 +241,24 @@ function validatePassword(password, confirmation) {
   }
   return value;
 }
-__name(validatePassword, "validatePassword");
 function loginLockUntil(failedAttempts, now2) {
   return failedAttempts >= LOGIN_MAX_FAILURES ? now2 + LOGIN_LOCK_MS : null;
 }
-__name(loginLockUntil, "loginLockUntil");
 function passwordResetIsUsable(input) {
   return input.usedAt === null && input.now < input.expiresAt;
 }
-__name(passwordResetIsUsable, "passwordResetIsUsable");
 function bytesToBase64(bytes) {
   return btoa(String.fromCharCode(...bytes));
 }
-__name(bytesToBase64, "bytesToBase64");
 function base64ToBytes(value) {
   return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 }
-__name(base64ToBytes, "base64ToBytes");
 function timingSafeEqual(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-__name(timingSafeEqual, "timingSafeEqual");
 var PBKDF2_ITERATIONS = 1e5;
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -146,7 +276,6 @@ async function hashPassword(password) {
   );
   return `pbkdf2$${PBKDF2_ITERATIONS}$${bytesToBase64(salt)}$${bytesToBase64(new Uint8Array(bits))}`;
 }
-__name(hashPassword, "hashPassword");
 async function verifyPassword(password, stored) {
   if (!stored) {
     await hashPassword(password || "senha-invalida-123");
@@ -175,7 +304,6 @@ async function verifyPassword(password, stored) {
     return false;
   }
 }
-__name(verifyPassword, "verifyPassword");
 
 // src/email.ts
 var DEFAULT_EMAIL_FROM = "pegarota@pegarota.gastrofoodsys.com.br";
@@ -183,11 +311,9 @@ var DEFAULT_APP_BASE_URL = "https://pegarota.gastrofoodsys.com.br";
 function escapeHtml(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
-__name(escapeHtml, "escapeHtml");
 function firstName(name) {
   return name.trim().split(/\s+/)[0] || "Ol\xE1";
 }
-__name(firstName, "firstName");
 function layout(env, title, bodyHtml, illustration = false) {
   const baseUrl = (env.APP_BASE_URL || DEFAULT_APP_BASE_URL).replace(/\/$/, "");
   const logoUrl = `${baseUrl}/assets/logo-pegarota-v2.png`;
@@ -214,7 +340,6 @@ ${illustration ? `<img src="${escapeHtml(illustrationUrl)}" alt="" width="168" s
 </td></tr></table>
 </body></html>`;
 }
-__name(layout, "layout");
 function envelope(env, kind, to, subject, text, html) {
   const from = env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
   return {
@@ -228,7 +353,6 @@ function envelope(env, kind, to, subject, text, html) {
     html
   };
 }
-__name(envelope, "envelope");
 function welcomeEmail(env, input) {
   const name = firstName(input.name);
   const subject = "Bem-vindo ao PegaRota";
@@ -251,7 +375,6 @@ PegaRota \u2014 Sua rota. Seu pre\xE7o.`;
   );
   return envelope(env, "welcome", input.email, subject, text, html);
 }
-__name(welcomeEmail, "welcomeEmail");
 function passwordResetEmail(env, input) {
   const name = firstName(input.name);
   const baseUrl = (env.APP_BASE_URL || DEFAULT_APP_BASE_URL).replace(/\/$/, "");
@@ -278,7 +401,6 @@ PegaRota \u2014 Sua rota. Seu pre\xE7o.`;
   );
   return envelope(env, "password_reset", input.email, subject, text, html);
 }
-__name(passwordResetEmail, "passwordResetEmail");
 async function sendTransactionalEmail(env, message) {
   if (!env.EMAIL_PROVIDER_WEBHOOK_URL) throw new Error("provedor_email_nao_configurado");
   const response = await fetch(env.EMAIL_PROVIDER_WEBHOOK_URL, {
@@ -306,7 +428,6 @@ async function sendTransactionalEmail(env, message) {
   }
   return { providerMessageId };
 }
-__name(sendTransactionalEmail, "sendTransactionalEmail");
 
 // src/security.ts
 var encoder = new TextEncoder();
@@ -314,17 +435,14 @@ var decoder = new TextDecoder();
 function bytesToBase64Url(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
-__name(bytesToBase64Url, "bytesToBase64Url");
 function base64UrlToBytes(value) {
   const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
 }
-__name(base64UrlToBytes, "base64UrlToBytes");
 function base64ToBytes2(value) {
   return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 }
-__name(base64ToBytes2, "base64ToBytes");
 function decodeEncryptionKey(secret) {
   const value = String(secret ?? "").trim();
   if (!value) throw new Error("criptografia_nao_configurada");
@@ -341,14 +459,12 @@ function decodeEncryptionKey(secret) {
   if (bytes.length !== 32) throw new Error("criptografia_nao_configurada");
   return bytes;
 }
-__name(decodeEncryptionKey, "decodeEncryptionKey");
 async function aesKey(secret) {
   return crypto.subtle.importKey("raw", decodeEncryptionKey(secret), { name: "AES-GCM" }, false, [
     "encrypt",
     "decrypt"
   ]);
 }
-__name(aesKey, "aesKey");
 async function encryptSensitive(secret, plaintext, context) {
   const key = await aesKey(secret);
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -359,11 +475,9 @@ async function encryptSensitive(secret, plaintext, context) {
   );
   return `v1:${bytesToBase64Url(iv)}:${bytesToBase64Url(new Uint8Array(cipher))}`;
 }
-__name(encryptSensitive, "encryptSensitive");
 function isEncryptedSensitive(value) {
   return typeof value === "string" && /^v1:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$/.test(value);
 }
-__name(isEncryptedSensitive, "isEncryptedSensitive");
 async function decryptSensitive(secret, stored, context) {
   if (!isEncryptedSensitive(stored)) throw new Error("dado_sensivel_invalido");
   const [, ivPart, cipherPart] = stored.split(":");
@@ -379,7 +493,6 @@ async function decryptSensitive(secret, stored, context) {
     throw new Error("dado_sensivel_invalido");
   }
 }
-__name(decryptSensitive, "decryptSensitive");
 function normalizePixKey(type, value) {
   const keyType = String(type ?? "");
   const raw = String(value ?? "").trim();
@@ -407,7 +520,6 @@ function normalizePixKey(type, value) {
   }
   throw new Error("chave_pix_invalida");
 }
-__name(normalizePixKey, "normalizePixKey");
 function maskPixKey(type, key) {
   if (type === "email") {
     const [local, domain] = key.split("@");
@@ -417,22 +529,21 @@ function maskPixKey(type, key) {
   const digits = key.replace(/\D/g, "");
   return `\u2022\u2022\u2022${digits.slice(-4)}`;
 }
-__name(maskPixKey, "maskPixKey");
 var DOCUMENT_KINDS = ["cnh", "crlv", "photo", "vehicle_photo", "other"];
 var DOCUMENT_MAX_BYTES = 8 * 1024 * 1024;
 var DOCUMENT_TYPES = {
-  "image/jpeg": { ext: "jpg", magic: /* @__PURE__ */ __name((b) => b[0] === 255 && b[1] === 216 && b[2] === 255, "magic") },
+  "image/jpeg": { ext: "jpg", magic: (b) => b[0] === 255 && b[1] === 216 && b[2] === 255 },
   "image/png": {
     ext: "png",
-    magic: /* @__PURE__ */ __name((b) => b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71, "magic")
+    magic: (b) => b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71
   },
   "image/webp": {
     ext: "webp",
-    magic: /* @__PURE__ */ __name((b) => b[0] === 82 && b[1] === 73 && b[2] === 70 && b[3] === 70 && b[8] === 87 && b[9] === 69 && b[10] === 66 && b[11] === 80, "magic")
+    magic: (b) => b[0] === 82 && b[1] === 73 && b[2] === 70 && b[3] === 70 && b[8] === 87 && b[9] === 69 && b[10] === 66 && b[11] === 80
   },
   "application/pdf": {
     ext: "pdf",
-    magic: /* @__PURE__ */ __name((b) => b[0] === 37 && b[1] === 80 && b[2] === 68 && b[3] === 70, "magic")
+    magic: (b) => b[0] === 37 && b[1] === 80 && b[2] === 68 && b[3] === 70
   }
 };
 function validateDocumentUpload(kind, contentType, bytes) {
@@ -446,12 +557,10 @@ function validateDocumentUpload(kind, contentType, bytes) {
   if (bytes.length < 12 || !spec.magic(bytes)) throw new Error("formato_documento_nao_aceito");
   return { kind: docKind, contentType: type, ext: spec.ext };
 }
-__name(validateDocumentUpload, "validateDocumentUpload");
 async function sha256Hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-__name(sha256Hex, "sha256Hex");
 var ADMIN_SESSION_MS = 2 * 36e5;
 var ADMIN_IDLE_MS = 30 * 6e4;
 var ADMIN_LOGIN_MAX_FAILURES = 5;
@@ -462,7 +571,6 @@ function adminConfigReady(config) {
   const totp = String(config.totpSecret ?? "").replace(/[\s-]/g, "");
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && /^pbkdf2\$100000\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(hash) && /^[A-Z2-7]{16,}$/i.test(totp);
 }
-__name(adminConfigReady, "adminConfigReady");
 function base32ToBytes(value) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0;
@@ -478,7 +586,6 @@ function base32ToBytes(value) {
   }
   return new Uint8Array(out);
 }
-__name(base32ToBytes, "base32ToBytes");
 async function verifyTotpCounter(secret, code, atMs, lastUsedCounter) {
   const clean = String(code ?? "").replace(/\D/g, "");
   if (clean.length !== 6) return null;
@@ -502,7 +609,6 @@ async function verifyTotpCounter(secret, code, atMs, lastUsedCounter) {
   }
   return null;
 }
-__name(verifyTotpCounter, "verifyTotpCounter");
 var SECRET_KEYS = /pix_key|password|token|secret|hash|cookie/i;
 function redactSecrets(value) {
   if (Array.isArray(value)) return value.map(redactSecrets);
@@ -515,42 +621,35 @@ function redactSecrets(value) {
   }
   return value;
 }
-__name(redactSecrets, "redactSecrets");
 
 // src/rules.ts
 var MOTO_ENABLED = false;
 function categoryEnabled(category) {
   return category !== "moto" || MOTO_ENABLED;
 }
-__name(categoryEnabled, "categoryEnabled");
 function minimumFareCents(category, table) {
   return category === "moto" ? table.motoMinCents : table.carroMinCents;
 }
-__name(minimumFareCents, "minimumFareCents");
 function suggestedFareCents(category, distanceM, table) {
   if (!Number.isFinite(distanceM) || distanceM < 0) throw new Error("distancia_invalida");
   const perKm = category === "moto" ? table.motoPerKmCents : table.carroPerKmCents;
   const raw = minimumFareCents(category, table) + distanceM / 1e3 * perKm;
   return Math.round(raw / 50) * 50;
 }
-__name(suggestedFareCents, "suggestedFareCents");
 function validateOfferCents(category, offerCents, table) {
   if (!Number.isInteger(offerCents) || offerCents < minimumFareCents(category, table)) {
     throw new Error("oferta_abaixo_do_minimo");
   }
 }
-__name(validateOfferCents, "validateOfferCents");
 function appFeeCents(finalFareCents, feeEnabled, feePercentBp) {
   if (!feeEnabled) return 0;
   if (feePercentBp < 0 || feePercentBp > 1e4) throw new Error("taxa_invalida");
   return Math.round(finalFareCents * feePercentBp / 1e4);
 }
-__name(appFeeCents, "appFeeCents");
 function waitFeeCents(waitSeconds, freeSeconds = 300, centsPerMinute = 100) {
   const extra = Math.max(0, Math.floor(waitSeconds) - freeSeconds);
   return Math.round(extra / 60 * centsPerMinute);
 }
-__name(waitFeeCents, "waitFeeCents");
 function driverCanReceive(input) {
   if (!input.approved || !input.online) return false;
   if (!categoryEnabled(input.driverCategory)) return false;
@@ -560,23 +659,19 @@ function driverCanReceive(input) {
   if (input.feeEnabled && input.balanceCents < input.estimatedFeeCents) return false;
   return true;
 }
-__name(driverCanReceive, "driverCanReceive");
 function haversineKm(aLat, aLng, bLat, bLng) {
-  const rad = /* @__PURE__ */ __name((deg) => deg * Math.PI / 180, "rad");
+  const rad = (deg) => deg * Math.PI / 180;
   const dLat = rad(bLat - aLat);
   const dLng = rad(bLng - aLng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
-__name(haversineKm, "haversineKm");
 function originAllowed(input) {
   return haversineKm(input.originLat, input.originLng, input.launchLat, input.launchLng) <= input.radiusKm;
 }
-__name(originAllowed, "originAllowed");
 function passengerCanCancel(status) {
   return status === "open" || status === "accepted" || status === "driver_arrived";
 }
-__name(passengerCanCancel, "passengerCanCancel");
 function canDriverTransition(status, action) {
   const allowed = {
     accepted: ["arrive", "cancel"],
@@ -586,21 +681,31 @@ function canDriverTransition(status, action) {
   };
   return (allowed[status] ?? []).includes(action);
 }
-__name(canDriverTransition, "canDriverTransition");
 function codeIsUsable(input) {
   return input.consumedAt === null && input.now < input.expiresAt && input.attempts < input.maxAttempts;
 }
-__name(codeIsUsable, "codeIsUsable");
 function proposalIsLive(now2, expiresAt, status) {
   return status === "pending" && now2 < expiresAt;
 }
-__name(proposalIsLive, "proposalIsLive");
+var REQUIRED_DRIVER_DOCUMENT_KINDS = ["cnh", "crlv", "photo", "vehicle_photo"];
+function latestDocumentByKind(documents) {
+  const latest = {};
+  for (const doc of documents) {
+    const current = latest[doc.kind];
+    if (!current || doc.createdAt > current.createdAt) latest[doc.kind] = doc;
+  }
+  return latest;
+}
+function missingRequiredDocuments(documents) {
+  const latest = latestDocumentByKind(documents);
+  return REQUIRED_DRIVER_DOCUMENT_KINDS.filter((kind) => latest[kind]?.status !== "approved");
+}
 
 // src/index.ts
-var now = /* @__PURE__ */ __name(() => Date.now(), "now");
-var id = /* @__PURE__ */ __name(() => crypto.randomUUID(), "id");
-var json = /* @__PURE__ */ __name((data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } }), "json");
-var fail = /* @__PURE__ */ __name((error, status = 400) => json({ error }, status), "fail");
+var now = () => Date.now();
+var id = () => crypto.randomUUID();
+var json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
+var fail = (error, status = 400) => json({ error }, status);
 async function body(req) {
   try {
     return await req.json();
@@ -608,49 +713,41 @@ async function body(req) {
     return {};
   }
 }
-__name(body, "body");
 function cleanPhone(value) {
   const digits = String(value ?? "").replace(/\D/g, "");
   if (digits.length < 10 || digits.length > 15) throw new Error("telefone_invalido");
   return digits.startsWith("55") ? `+${digits}` : `+55${digits}`;
 }
-__name(cleanPhone, "cleanPhone");
 function requiredText(value, field, max = 240) {
   const text = String(value ?? "").trim();
   if (!text || text.length > max) throw new Error(`${field}_invalido`);
   return text;
 }
-__name(requiredText, "requiredText");
 function coord(value, field) {
   const n = Number(value);
   if (!Number.isFinite(n)) throw new Error(`${field}_invalido`);
   return n;
 }
-__name(coord, "coord");
 async function sha256(text) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-__name(sha256, "sha256");
 function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
-__name(randomToken, "randomToken");
 function timingSafeEqual2(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-__name(timingSafeEqual2, "timingSafeEqual");
 async function settings(env) {
   const rows = await env.DB.prepare("SELECT key, value_json FROM settings").all();
   const out = {};
   for (const row of rows.results) out[row.key] = JSON.parse(row.value_json);
   return out;
 }
-__name(settings, "settings");
 function fareTable(s) {
   return {
     motoMinCents: s.moto_min_cents,
@@ -659,7 +756,6 @@ function fareTable(s) {
     carroPerKmCents: s.carro_per_km_cents
   };
 }
-__name(fareTable, "fareTable");
 async function currentUser(req, env) {
   const auth = req.headers.get("authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return null;
@@ -669,23 +765,19 @@ async function currentUser(req, env) {
      WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.status='active'`
   ).bind(tokenHash, now()).first();
 }
-__name(currentUser, "currentUser");
 async function requireUser(req, env) {
   const user = await currentUser(req, env);
   if (!user) throw new Error("nao_autenticado");
   return user;
 }
-__name(requireUser, "requireUser");
 async function driverProfile(env, userId) {
   return env.DB.prepare("SELECT * FROM driver_profiles WHERE user_id=?").bind(userId).first();
 }
-__name(driverProfile, "driverProfile");
 async function requireApprovedDriver(env, userId) {
   const profile = await driverProfile(env, userId);
   if (!profile || profile.status !== "approved") throw new Error("motorista_nao_aprovado");
   return profile;
 }
-__name(requireApprovedDriver, "requireApprovedDriver");
 function publicDriver(profile) {
   if (!profile) return null;
   const { pix_key_encrypted: _removed, ...rest } = profile;
@@ -695,7 +787,6 @@ function publicDriver(profile) {
     pix_key_masked: profile.pix_key_masked ?? null
   };
 }
-__name(publicDriver, "publicDriver");
 function paymentConfigView(profile) {
   return {
     pixKeyType: profile.pix_key_type ?? null,
@@ -706,7 +797,6 @@ function paymentConfigView(profile) {
     hasCardMachine: !!profile.has_card_machine
   };
 }
-__name(paymentConfigView, "paymentConfigView");
 async function driverPixKeyForCharge(env, driverId) {
   const profile = await driverProfile(env, driverId);
   if (!profile?.pix_key_encrypted || !profile.pix_key_type) return null;
@@ -722,25 +812,20 @@ async function driverPixKeyForCharge(env, driverId) {
   ).bind(encrypted, maskPixKey(legacy.type, legacy.key), now(), driverId).run();
   return { type: legacy.type, key: legacy.key, bankName: profile.pix_bank_name ?? null };
 }
-__name(driverPixKeyForCharge, "driverPixKeyForCharge");
 async function audit(env, action, entity, entityId, before, after) {
   await env.DB.prepare(
     "INSERT INTO admin_audit_log(id,action,entity,entity_id,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)"
   ).bind(id(), action, entity, entityId, before ? JSON.stringify(redactSecrets(before)) : null, after ? JSON.stringify(redactSecrets(after)) : null, now()).run();
 }
-__name(audit, "audit");
 async function rideEvent(env, rideId, actorId, type, payload = {}) {
   await env.DB.prepare("INSERT INTO ride_events(id,ride_id,actor_id,type,payload_json,created_at) VALUES(?,?,?,?,?,?)").bind(id(), rideId, actorId, type, JSON.stringify(payload), now()).run();
 }
-__name(rideEvent, "rideEvent");
 async function getRide(env, rideId) {
   return env.DB.prepare("SELECT * FROM rides WHERE id=?").bind(rideId).first();
 }
-__name(getRide, "getRide");
 function assertRideParticipant(ride, userId) {
   if (ride.passenger_id !== userId && ride.driver_id !== userId) throw new Error("sem_acesso");
 }
-__name(assertRideParticipant, "assertRideParticipant");
 async function sendLoginCode(env, phone, code, channel) {
   if (!env.CODE_PROVIDER_WEBHOOK_URL) throw new Error("provedor_codigo_nao_configurado");
   const res = await fetch(env.CODE_PROVIDER_WEBHOOK_URL, {
@@ -750,11 +835,9 @@ async function sendLoginCode(env, phone, code, channel) {
   });
   if (!res.ok) throw new Error("falha_envio_codigo");
 }
-__name(sendLoginCode, "sendLoginCode");
 function publicUser(user) {
   return { id: user.id, name: user.name, phone: user.phone_e164, email: user.email };
 }
-__name(publicUser, "publicUser");
 async function createSession(env, userId, data) {
   const token = randomToken();
   await env.DB.prepare(
@@ -771,7 +854,6 @@ async function createSession(env, userId, data) {
   ).run();
   return token;
 }
-__name(createSession, "createSession");
 async function recordEmailAttempt(env, userId, message) {
   const outboxId = id();
   await env.DB.prepare(
@@ -796,7 +878,6 @@ async function recordEmailAttempt(env, userId, message) {
     return status;
   }
 }
-__name(recordEmailAttempt, "recordEmailAttempt");
 async function authAttemptHashes(env, req, identifier) {
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   return {
@@ -804,13 +885,11 @@ async function authAttemptHashes(env, req, identifier) {
     ipHash: ip ? await sha256(`${env.SESSION_PEPPER ?? ""}:ip:${ip}`) : null
   };
 }
-__name(authAttemptHashes, "authAttemptHashes");
 async function recordAuthAttempt(env, kind, identifierHash, ipHash, success) {
   await env.DB.prepare(
     "INSERT INTO auth_attempts(id,kind,identifier_hash,ip_hash,success,created_at) VALUES(?,?,?,?,?,?)"
   ).bind(id(), kind, identifierHash, ipHash, success ? 1 : 0, now()).run();
 }
-__name(recordAuthAttempt, "recordAuthAttempt");
 async function handleAuth(req, env, path) {
   const data = await body(req);
   if (path === "/api/auth/register" && req.method === "POST") {
@@ -1023,7 +1102,6 @@ async function handleAuth(req, env, path) {
   }
   return fail("rota_nao_encontrada", 404);
 }
-__name(handleAuth, "handleAuth");
 function documentView(row) {
   return {
     id: row.id,
@@ -1032,10 +1110,13 @@ function documentView(row) {
     contentType: row.content_type ?? null,
     sizeBytes: row.size_bytes ?? null,
     expiresAt: row.expires_at ?? null,
-    createdAt: row.created_at
+    createdAt: row.created_at,
+    // Motivo da recusa (migration 0003) para o motorista saber o que corrigir
+    // e reenviar; null quando aprovado/pendente ou sem motivo informado.
+    rejectedReason: row.rejected_reason ?? null,
+    reviewedAt: row.reviewed_at ?? null
   };
 }
-__name(documentView, "documentView");
 async function streamDocument(env, row) {
   if (!env.DOCUMENTS) return fail("armazenamento_documentos_nao_configurado", 503);
   const object = await env.DOCUMENTS.get(row.storage_key);
@@ -1049,13 +1130,17 @@ async function streamDocument(env, row) {
     }
   });
 }
-__name(streamDocument, "streamDocument");
 async function handleDriver(req, env, path, user) {
   const uploadMatch = path.match(/^\/api\/driver\/documents\/([a-z_]+)$/);
   if (uploadMatch && req.method === "PUT") {
     const profile = await driverProfile(env, user.id);
     if (!profile) return fail("cadastro_motorista_ausente", 404);
     if (!env.DOCUMENTS) return fail("armazenamento_documentos_nao_configurado", 503);
+    const latestOfKind = await env.DB.prepare(
+      `SELECT status FROM driver_documents WHERE driver_user_id=? AND kind=?
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`
+    ).bind(user.id, uploadMatch[1]).first();
+    if (latestOfKind?.status === "approved") return fail("documento_aprovado_travado", 409);
     const declared = Number(req.headers.get("content-length") ?? 0);
     if (declared > 8 * 1024 * 1024) return fail("documento_muito_grande", 413);
     const bytes = new Uint8Array(await req.arrayBuffer());
@@ -1197,7 +1282,6 @@ async function handleDriver(req, env, path, user) {
   }
   return fail("rota_nao_encontrada", 404);
 }
-__name(handleDriver, "handleDriver");
 async function approveProposal(env, ride, proposal) {
   const result = await env.DB.prepare(
     `UPDATE rides SET status='accepted',driver_id=?,accepted_proposal_id=?,fare_cents=?,accepted_at=?,updated_at=?
@@ -1209,7 +1293,6 @@ async function approveProposal(env, ride, proposal) {
   await rideEvent(env, ride.id, proposal.driver_id, "proposal_approved", { amountCents: proposal.amount_cents });
   return true;
 }
-__name(approveProposal, "approveProposal");
 async function handleRides(req, env, path, user) {
   const data = req.method === "GET" ? {} : await body(req);
   if (path === "/api/rides/quote" && req.method === "POST") {
@@ -1463,7 +1546,6 @@ async function handleRides(req, env, path, user) {
   }
   return fail("rota_nao_encontrada", 404);
 }
-__name(handleRides, "handleRides");
 async function handleWallet(req, env, path, user) {
   await requireApprovedDriver(env, user.id);
   const data = req.method === "GET" ? {} : await body(req);
@@ -1495,7 +1577,6 @@ async function handleWallet(req, env, path, user) {
   }
   return fail("rota_nao_encontrada", 404);
 }
-__name(handleWallet, "handleWallet");
 async function handlePixWebhook(req, env) {
   const raw = await req.text();
   if (!env.PIX_WEBHOOK_SECRET) return fail("webhook_nao_configurado", 503);
@@ -1525,7 +1606,6 @@ async function handlePixWebhook(req, env) {
   ).bind(id(), recharge.driver_user_id, recharge.amount_cents, wallet?.balance_cents ?? 0, recharge.id, "Recarga via Pix", now()).run();
   return json({ ok: true });
 }
-__name(handlePixWebhook, "handlePixWebhook");
 async function handleSupport(req, env, path, user) {
   const data = req.method === "GET" ? {} : await body(req);
   if (path === "/api/support/tickets" && req.method === "POST") {
@@ -1548,7 +1628,6 @@ async function handleSupport(req, env, path, user) {
   }
   return fail("rota_nao_encontrada", 404);
 }
-__name(handleSupport, "handleSupport");
 async function adminSession(req, env) {
   const cookie = req.headers.get("cookie") ?? "";
   const token = cookie.match(/pegarota_admin=([^;]+)/)?.[1];
@@ -1567,7 +1646,6 @@ async function adminSession(req, env) {
   }
   return row;
 }
-__name(adminSession, "adminSession");
 function adminOriginAllowed(req, env) {
   if (req.method === "GET") return true;
   const origin = req.headers.get("origin");
@@ -1575,7 +1653,6 @@ function adminOriginAllowed(req, env) {
   const allowed = [env.APP_BASE_URL, new URL(req.url).origin].filter(Boolean);
   return allowed.includes(origin);
 }
-__name(adminOriginAllowed, "adminOriginAllowed");
 async function handleAdmin(req, env, path) {
   if (path === "/admin" && req.method === "GET") {
     return new Response(ADMIN_HTML, {
@@ -1603,11 +1680,11 @@ async function handleAdmin(req, env, path) {
     if (Number(recent?.total ?? 0) >= ADMIN_LOGIN_MAX_FAILURES) {
       return fail("login_temporariamente_bloqueado", 429);
     }
-    const recordAttempt = /* @__PURE__ */ __name(async (success) => {
+    const recordAttempt = async (success) => {
       await env.DB.prepare(
         "INSERT INTO admin_login_attempts(id,identifier_hash,ip_hash,success,created_at) VALUES(?,?,?,?,?)"
       ).bind(id(), identifierHash, ipHash, success ? 1 : 0, now()).run();
-    }, "recordAttempt");
+    };
     const emailOk = timingSafeEqual2(email, String(env.ADMIN_EMAIL).trim().toLowerCase());
     const passwordOk = await verifyPassword(String(data.password ?? ""), env.ADMIN_PASSWORD_HASH);
     if (!emailOk || !passwordOk) {
@@ -1661,9 +1738,29 @@ async function handleAdmin(req, env, path) {
        (SELECT COUNT(*) FROM support_tickets WHERE status='open') AS open_support`
     ).bind(start.getTime(), now() - 12e4, start.getTime()).first();
     const pendingDriverList = await env.DB.prepare(
-      `SELECT d.user_id,u.name,d.category,d.plate FROM driver_profiles d JOIN users u ON u.id=d.user_id
+      `SELECT d.user_id,u.name,u.phone_e164 AS phone,d.category,d.plate,d.vehicle_model,d.vehicle_color
+       FROM driver_profiles d JOIN users u ON u.id=d.user_id
        WHERE d.status='pending' ORDER BY d.created_at`
     ).all();
+    if (pendingDriverList.results.length) {
+      const ids = pendingDriverList.results.map((row) => row.user_id);
+      const docRows = await env.DB.prepare(
+        `SELECT driver_user_id,kind,status,created_at FROM driver_documents
+         WHERE driver_user_id IN (${ids.map(() => "?").join(",")})
+           AND kind IN ('cnh','crlv','photo','vehicle_photo')
+         ORDER BY created_at DESC, rowid DESC`
+      ).bind(...ids).all();
+      const docsByDriver = /* @__PURE__ */ new Map();
+      for (const doc of docRows.results) {
+        const list = docsByDriver.get(doc.driver_user_id) ?? [];
+        list.push({ kind: doc.kind, status: doc.status, createdAt: doc.created_at });
+        docsByDriver.set(doc.driver_user_id, list);
+      }
+      for (const row of pendingDriverList.results) {
+        row.missingDocuments = missingRequiredDocuments(docsByDriver.get(row.user_id) ?? []);
+        row.documentsApproved = row.missingDocuments.length === 0;
+      }
+    }
     const recentRides = await env.DB.prepare("SELECT * FROM rides ORDER BY created_at DESC LIMIT 50").all();
     const supportList = await env.DB.prepare("SELECT * FROM support_tickets WHERE status<>'closed' ORDER BY updated_at DESC LIMIT 50").all();
     const auditList = await env.DB.prepare("SELECT * FROM admin_audit_log ORDER BY created_at DESC LIMIT 50").all();
@@ -1720,6 +1817,19 @@ async function handleAdmin(req, env, path) {
   if (driverMatch && req.method === "POST") {
     const before = await driverProfile(env, driverMatch[1]);
     if (!before) return fail("motorista_nao_encontrado", 404);
+    if (data.approve) {
+      const docRows = await env.DB.prepare(
+        `SELECT kind,status,created_at FROM driver_documents
+         WHERE driver_user_id=? AND kind IN ('cnh','crlv','photo','vehicle_photo')
+         ORDER BY created_at DESC, rowid DESC`
+      ).bind(driverMatch[1]).all();
+      const missingDocuments = missingRequiredDocuments(
+        docRows.results.map((doc) => ({ kind: doc.kind, status: doc.status, createdAt: doc.created_at }))
+      );
+      if (missingDocuments.length) {
+        return json({ error: "documentos_obrigatorios_nao_aprovados", missingDocuments }, 409);
+      }
+    }
     const status = data.approve ? "approved" : "rejected";
     await env.DB.prepare("UPDATE driver_profiles SET status=?,approved_at=?,rejected_reason=?,updated_at=? WHERE user_id=?").bind(status, data.approve ? now() : null, data.approve ? null : data.reason ?? null, now(), driverMatch[1]).run();
     await audit(env, `driver_${status}`, "driver_profiles", driverMatch[1], publicDriver(before), { status });
@@ -1752,22 +1862,23 @@ async function handleAdmin(req, env, path) {
     const before = await env.DB.prepare("SELECT * FROM driver_documents WHERE id=?").bind(adminDocDecision[1]).first();
     if (!before) return fail("documento_nao_encontrado", 404);
     const status = data.approve ? "approved" : "rejected";
+    const reason = typeof data.reason === "string" ? data.reason.trim().slice(0, 500) : "";
+    const rejectedReason = data.approve ? null : reason || null;
     await env.DB.prepare(
-      "UPDATE driver_documents SET status=?,reviewed_at=?,reviewed_by='admin' WHERE id=?"
-    ).bind(status, now(), before.id).run();
+      "UPDATE driver_documents SET status=?,rejected_reason=?,reviewed_at=?,reviewed_by='admin' WHERE id=?"
+    ).bind(status, rejectedReason, now(), before.id).run();
     await audit(
       env,
       `document_${status}`,
       "driver_documents",
       before.id,
       { status: before.status, kind: before.kind },
-      { status }
+      { status, rejectedReason }
     );
-    return json({ ok: true, status });
+    return json({ ok: true, status, rejectedReason });
   }
   return fail("rota_nao_encontrada", 404);
 }
-__name(handleAdmin, "handleAdmin");
 var PASSWORD_RESET_HTML = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Redefinir senha \u2014 PegaRota</title>
@@ -1876,8 +1987,8 @@ var index_default = {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
-      if (path === "/" && req.method === "GET") return Response.redirect(new URL("/admin", req.url), 302);       
-           if (path === "/health") return json({ ok: true, service: "pegarota-api" });
+      if (path === "/" && req.method === "GET") return Response.redirect(new URL("/admin", req.url), 302);
+      if (path === "/health") return json({ ok: true, service: "pegarota-api" });
       if ((path === "/assets/logo-pegarota.png" || path === "/assets/logo-pegarota-v2.png") && req.method === "GET") return assetResponse(LOGO_PNG_BASE64, "image/png");
       if ((path === "/assets/seguranca.webp" || path === "/assets/seguranca-v2.webp") && req.method === "GET") return assetResponse(SEGURANCA_WEBP_BASE64, "image/webp");
       if (path === "/assets/seguranca-email-v2.webp" && req.method === "GET") return assetResponse(SEGURANCA_EMAIL_WEBP_BASE64, "image/webp");
@@ -1930,4 +2041,3 @@ var index_default = {
 export {
   index_default as default
 };
-//# sourceMappingURL=index.js.map

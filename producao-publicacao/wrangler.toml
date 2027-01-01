@@ -10,6 +10,11 @@ routes = [
 [triggers]
 crons = ["*/15 * * * *"]
 
+# Documentos privados do motorista (R2, sem acesso publico/r2.dev)
+[[r2_buckets]]
+binding = "DOCUMENTS"
+bucket_name = "pegarota-documentos"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "pegarota-producao"
