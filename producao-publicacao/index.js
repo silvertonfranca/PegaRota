@@ -1569,7 +1569,7 @@ footer a{color:#b9cde4}
 <li>Nada de corrida imposta: o passageiro escolhe o motorista</li>
 <li>Cadastro com CNH, documento do carro e foto do ve\xEDculo</li>
 </ul>
-<a class="btn amarelo" href="https://wa.me/5569981034055?text=Ol%C3%A1!%20Sou%20motorista%20de%20carro%20em%20Guajar%C3%A1%20e%20quero%20entrar%20no%20PegaRota.%20Como%20fa%C3%A7o%20o%20cadastro%3F" target="_blank" rel="noopener">Sou motorista \u2014 quero entrar</a>
+<a class="btn amarelo" href="https://chat.whatsapp.com/FBjHaVBXZrtFi6fmJBYOCD" target="_blank" rel="noopener">Sou motorista — entrar no grupo</a>
 </article>
 
 <article class="card passageiro">
@@ -1582,7 +1582,7 @@ footer a{color:#b9cde4}
 <li>Pagamento escolhido na hora do pedido</li>
 <li>Corrida de carro dentro de Guajar\xE1</li>
 </ul>
-<a class="btn" href="https://wa.me/5569981034055?text=Ol%C3%A1!%20Quero%20entrar%20na%20lista%20dos%20primeiros%20passageiros%20do%20PegaRota%20em%20Guajar%C3%A1." target="_blank" rel="noopener">Sou passageiro \u2014 quero entrar</a>
+<a class="btn" href="https://github.com/silvertonfranca/PegaRota/releases/download/v2.98/pegarota-v2.98.apk" target="_blank" rel="noopener">Baixar o app PegaRota</a>
 </article>
 </section>
 
@@ -1597,10 +1597,10 @@ footer a{color:#b9cde4}
 
 <section class="final">
 <h2>Estamos cadastrando os primeiros motoristas e passageiros</h2>
-<p>Chama no privado, diz se voc\xEA \xE9 motorista ou passageiro, e entra na lista do PegaRota em Guajar\xE1.</p>
+<p>Motorista: entra no grupo de motoristas de Guajar\xE1. Passageiro: baixa o aplicativo e pede a sua corrida.</p>
 <div class="acoes">
-<a class="btn amarelo" href="https://wa.me/5569981034055?text=Ol%C3%A1!%20Sou%20motorista%20de%20carro%20em%20Guajar%C3%A1%20e%20quero%20entrar%20no%20PegaRota.%20Como%20fa%C3%A7o%20o%20cadastro%3F" target="_blank" rel="noopener">Chamar como motorista</a>
-<a class="btn" href="https://wa.me/5569981034055?text=Ol%C3%A1!%20Quero%20entrar%20na%20lista%20dos%20primeiros%20passageiros%20do%20PegaRota%20em%20Guajar%C3%A1." target="_blank" rel="noopener">Chamar como passageiro</a>
+<a class="btn amarelo" href="https://chat.whatsapp.com/FBjHaVBXZrtFi6fmJBYOCD" target="_blank" rel="noopener">Entrar no grupo de motoristas</a>
+<a class="btn" href="https://github.com/silvertonfranca/PegaRota/releases/download/v2.98/pegarota-v2.98.apk" target="_blank" rel="noopener">Baixar o app PegaRota</a>
 </div>
 </section>
 
