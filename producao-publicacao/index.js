@@ -88,9 +88,10 @@ body.dark .login-error{background:#3A1420;color:#FFB4B4;border-color:#5E2436}
 .btn-ghost{min-height:56px;cursor:pointer;touch-action:manipulation;border-radius:16px;border:1.5px solid var(--line);font-weight:700;font-size:15px}
 .btn-ok{min-height:56px;cursor:pointer;touch-action:manipulation;border-radius:16px;background:linear-gradient(135deg,#27D654,var(--green-d));color:#fff;font:800 16px Montserrat}
 #portalView{display:none;min-height:100dvh;padding:18px;max-width:100%}
-#portalView.on{display:grid;grid-template-columns:248px minmax(0,1fr);gap:18px;align-items:start}
+#portalView.on{display:grid;grid-template-columns:248px minmax(0,1fr);gap:18px;align-items:start;align-content:start}
 #portalView.on:has(#screen-geral.on){align-items:stretch}
-.sidebar{position:sticky;top:18px;background:linear-gradient(175deg,var(--navy2),var(--navy) 55%,#060E28);color:#DCE7FF;border-radius:28px;padding:24px 16px;min-height:calc(100dvh - 36px);display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden;position:relative}
+#portalView.on>.sidebar,#portalView.on>.main{margin-top:0}
+.sidebar{background:linear-gradient(175deg,var(--navy2),var(--navy) 55%,#060E28);color:#DCE7FF;border-radius:28px;padding:24px 16px;min-height:calc(100dvh - 36px);display:flex;flex-direction:column;box-shadow:var(--shadow);overflow:hidden;position:relative}
 .sidebar::after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(32,194,74,.35),transparent 65%);bottom:-120px;left:-90px;pointer-events:none}
 .side-logo{height:44px;width:auto;align-self:flex-start;margin:2px 8px 6px}
 .side-sub{font-size:11px;font-weight:800;letter-spacing:.22em;color:#8FA6D8;margin:0 8px 24px;text-transform:uppercase}
@@ -106,8 +107,8 @@ body.dark .login-error{background:#3A1420;color:#FFB4B4;border-color:#5E2436}
 .greet p{font-size:12.5px;color:#AFC3EA;margin-top:4px;line-height:1.5}
 .side-foot{margin-top:auto;position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding-top:16px}
 .side-foot button{min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.18);color:#DCE7FF;font-weight:700;font-size:13.5px}
-.main{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:18px}
-.topbar{min-width:0;max-width:100%;background:var(--card);border-radius:24px;box-shadow:var(--shadow-s);padding:18px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.main{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:18px;margin-top:0;align-self:stretch}
+.topbar{min-width:0;max-width:100%;background:var(--card);border-radius:24px;box-shadow:var(--shadow-s);padding:18px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:0}
 .topbar h2{font-size:23px;font-weight:800}
 .topbar .hint{color:var(--muted);font-size:13px;margin-top:2px}
 .live{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--muted)}
