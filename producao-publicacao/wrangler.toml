@@ -1,6 +1,8 @@
 name = "pegarota-api"
 main = "index.js"
 compatibility_date = "2026-12-29"
+# Bundle de publicação minificado (código do Worker e, via src/minify.ts, a tela do admin).
+minify = true
 workers_dev = false
 
 routes = [
@@ -10,7 +12,9 @@ routes = [
 [triggers]
 crons = ["*/15 * * * *"]
 
-# Documentos privados do motorista (R2, sem acesso publico/r2.dev)
+# Documentos privados do motorista (R2): bucket privado pegarota-documentos
+# já criado, sem acesso público/r2.dev. Upload/download só pelo Worker,
+# com sessão do próprio motorista ou do admin.
 [[r2_buckets]]
 binding = "DOCUMENTS"
 bucket_name = "pegarota-documentos"
@@ -32,12 +36,10 @@ CODE_CHANNEL = "whatsapp"
 CODE_PROVIDER_WEBHOOK_URL = ""
 PIX_PROVIDER_WEBHOOK_URL = ""
 
-# Publicação inicial do PegaRota
-
-# Secrets do Worker (painel Cloudflare > pegarota-api > Configurações >
-# Variáveis e segredos; nunca neste arquivo, nunca em [vars]):
-# ADMIN_EMAIL, ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET, DATA_ENCRYPTION_KEY,
-# SESSION_PEPPER, EMAIL_PROVIDER_TOKEN, MERCADO_PAGO_ACCESS_TOKEN,
-# MERCADO_PAGO_WEBHOOK_SECRET.
+# Secrets de segurança (wrangler secret put / painel, nunca neste arquivo):
+# DATA_ENCRYPTION_KEY  (AES-256 base64 ou hex; sem ela, chave Pix não é aceita)
+# ADMIN_EMAIL, ADMIN_PASSWORD_HASH e ADMIN_TOTP_SECRET são secrets do Worker.
 # NUNCA colocar ADMIN_EMAIL em [vars]: mesmo vazio, o deploy sobrescreve o
 # secret e o portal volta a dizer que o admin não foi configurado.
+# MERCADO_PAGO_ACCESS_TOKEN e MERCADO_PAGO_WEBHOOK_SECRET também são secrets.
+# Admin só abre com e-mail + hash de senha forte + TOTP configurados.
