@@ -1876,7 +1876,8 @@ var index_default = {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
-      if (path === "/health") return json({ ok: true, service: "pegarota-api" });
+      if (path === "/" && req.method === "GET") return Response.redirect(new URL("/admin", req.url), 302);       
+           if (path === "/health") return json({ ok: true, service: "pegarota-api" });
       if ((path === "/assets/logo-pegarota.png" || path === "/assets/logo-pegarota-v2.png") && req.method === "GET") return assetResponse(LOGO_PNG_BASE64, "image/png");
       if ((path === "/assets/seguranca.webp" || path === "/assets/seguranca-v2.webp") && req.method === "GET") return assetResponse(SEGURANCA_WEBP_BASE64, "image/webp");
       if (path === "/assets/seguranca-email-v2.webp" && req.method === "GET") return assetResponse(SEGURANCA_EMAIL_WEBP_BASE64, "image/webp");
