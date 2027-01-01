@@ -42,4 +42,8 @@ PIX_PROVIDER_WEBHOOK_URL = ""
 # NUNCA colocar ADMIN_EMAIL em [vars]: mesmo vazio, o deploy sobrescreve o
 # secret e o portal volta a dizer que o admin não foi configurado.
 # MERCADO_PAGO_ACCESS_TOKEN e MERCADO_PAGO_WEBHOOK_SECRET também são secrets.
+# Push FCM: FCM_SERVICE_ACCOUNT_JSON também é secret; sem ele o push é
+# no-op registrado. Nunca no arquivo.
 # Admin só abre com e-mail + hash de senha forte + TOTP configurados.
+# ADMIN_PASSWORD_HASH é a senha inicial: depois que o Thon troca a senha
+# logado no portal, o hash no D1 (migration 0010) tem prioridade sobre ele.
