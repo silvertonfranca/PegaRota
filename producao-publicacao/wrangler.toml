@@ -6,7 +6,8 @@ minify = true
 workers_dev = false
 
 routes = [
-  { pattern = "pegarota.gastrofoodsys.com.br", custom_domain = true }
+  { pattern = "pegarota.gastrofoodsys.com.br", custom_domain = true },
+  { pattern = "gastrofoodsys.com.br/pegarota/downloads*", zone_name = "gastrofoodsys.com.br" }
 ]
 
 [triggers]
