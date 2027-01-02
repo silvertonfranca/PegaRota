@@ -2303,8 +2303,9 @@ h1 .verde{color:#25d366}
 .card li{color:#c7d8ec;font-size:16px;padding-left:28px;position:relative}
 .card li::before{content:"✓";position:absolute;left:0;color:#25d366;font-weight:800}
 .card.motorista li::before{color:#ffc400}
-.btn{display:block;text-align:center;text-decoration:none;font-family:Montserrat,Inter,sans-serif;font-weight:800;font-size:17px;color:#fff;background:#16be5f;border-radius:99px;padding:16px 22px;margin-top:22px;box-shadow:0 12px 28px rgba(22,190,95,.35)}
+.btn{display:block;text-align:center;text-decoration:none;font-family:Montserrat,Inter,sans-serif;font-weight:800;font-size:17px;color:#052e12;background:#20c24a;border-radius:99px;padding:16px 22px;margin-top:22px;box-shadow:0 12px 28px rgba(32,194,74,.35)}
 .btn:active{transform:scale(.99)}
+a:focus-visible{outline:3px solid #ffc400;outline-offset:3px}
 .como{margin-top:38px;text-align:center}
 .como h2{font-family:Montserrat,Inter,sans-serif;font-weight:800;font-size:clamp(24px,3.6vw,36px)}
 .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}
